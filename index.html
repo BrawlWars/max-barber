@@ -101,7 +101,7 @@ function setTab(t){tab=t;done=null;document.activeElement?.blur();render()}
 /* ---------- CLIENT ---------- */
 function freeSlots(){return slots.filter(s=>!isPast(s)&&!taken.has(s.id))}
 function clientView(){
-  if(done)return `<div class="card"><h2 style="margin-top:0">✅ Réservation confirmée</h2><p><b>Coupe</b><br>${esc(longDate(done.d))} à <b>${esc(done.t)}</b><br>Au nom de ${esc(done.name)}</p><button class="btn" onclick="done=null;selSlot=null;render()">Nouvelle réservation</button></div>`;
+  if(done)return `<div class="card"><h2 style="margin-top:0">✅ Réservation confirmée</h2><p><b>Coupe</b><br>${esc(longDate(done.d))} à <b>${esc(done.t)}</b><br>Au nom de ${esc(done.name)}</p><div class="row" style="margin-bottom:10px"><a class="btn" style="text-decoration:none" href="${gcalUrl(done)}" target="_blank" rel="noopener">📅 Google Agenda</a><button class="btn" onclick="dlIcs()">📅 Apple / Outlook (.ics)</button></div><button class="btn" onclick="done=null;selSlot=null;render()">Nouvelle réservation</button></div>`;
   const free=freeSlots(),byDay={};free.forEach(s=>(byDay[s.d]??=[]).push(s));
   const today=new Date(),days=[];for(let i=0;i<21;i++){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+i);days.push(d)}
   if(!selDay||!byDay[selDay])selDay=Object.keys(byDay).sort()[0]||null;
@@ -112,6 +112,11 @@ function clientView(){
   if(selSlot){const s=slots.find(x=>x.id==selSlot);if(s)h+=`<div class="card" style="margin-top:16px"><b>Coupe</b> · ${esc(longDate(s.d))} à ${esc(s.t)}<label>Prénom</label><input id="cf" autocomplete="given-name"><label>Nom</label><input id="cn" autocomplete="family-name"><label>Téléphone</label><input id="cp" type="tel" autocomplete="tel"><label>Compte Instagram</label><input id="ci" placeholder="@pseudo" autocapitalize="none" autocorrect="off"><p id="cerr" style="color:var(--bad);margin:8px 0 0"></p><div class="row" style="margin-top:10px"><button class="btn" onclick="book()">Confirmer la réservation</button></div></div>`}
   return h;
 }
+function calDates(x){const st=new Date(x.d+"T"+x.t),en=new Date(st.getTime()+(x.m||30)*6e4);const f=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z";return[f(st),f(en)]}
+function gcalUrl(x){const[a,b]=calDates(x);return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Coupe de cheveux")+"&dates="+a+"/"+b}
+function dlIcs(){const[a,b]=calDates(done);
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Barber//FR","BEGIN:VEVENT","UID:"+a+"-"+Math.random().toString(36).slice(2)+"@barber","DTSTAMP:"+a,"DTSTART:"+a,"DTEND:"+b,"SUMMARY:Coupe de cheveux","BEGIN:VALARM","TRIGGER:-PT30M","ACTION:DISPLAY","DESCRIPTION:Coupe dans 30 minutes","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  const u=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"})),l=document.createElement("a");l.href=u;l.download="coupe.ics";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 async function book(){
   const first=$("#cf").value.trim(),name=$("#cn").value.trim(),phone=$("#cp").value.trim(),insta=$("#ci").value.trim(),err=$("#cerr");
   if(!first||!name||!insta||phone.replace(/\D/g,"").length<8){err.textContent="Merci de remplir prénom, nom, un numéro valide et ton compte Instagram.";return}
@@ -121,7 +126,7 @@ async function book(){
     if(t.exists){err.textContent="Ce créneau vient d’être pris, choisissez-en un autre.";selSlot=null;return}
     await db.collection("taken").doc(s.id).set({at:Date.now()});
     await db.collection("bookings").doc(s.id).set({d:s.d,t:s.t,first,name,phone,insta,at:Date.now()});
-    done={d:s.d,t:s.t,name:first+" "+name};selSlot=null;render();
+    done={d:s.d,t:s.t,m:s.m||30,name:first+" "+name};selSlot=null;render();
   }catch(e){err.textContent="Réservation impossible, réessayez."}
 }
 
