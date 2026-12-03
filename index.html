@@ -108,7 +108,7 @@ function setTab(t){tab=t;done=null;document.activeElement?.blur();render()}
 /* ---------- CLIENT ---------- */
 function freeSlots(){return slots.filter(s=>!isPast(s)&&!taken.has(s.id))}
 function clientView(){
-  if(done)return `<div class="card"><h2 style="margin-top:0">✅ Réservation confirmée</h2><p><b>Coupe</b><br>${esc(longDate(done.d))} à <b>${esc(done.t)}</b><br>Au nom de ${esc(done.name)}</p><div class="row" style="margin-bottom:10px"><a class="btn" style="text-decoration:none" href="${gcalUrl(done)}" target="_blank" rel="noopener">📅 Google Agenda</a><button class="btn" onclick="dlIcs()">📅 Apple / Outlook (.ics)</button></div><button class="btn" onclick="done=null;selSlot=null;render()">Nouvelle réservation</button></div>`;
+  if(done)return `<div class="card"><h2 style="margin-top:0">✅ Réservation confirmée</h2><p><b>Coupe</b><br>${esc(longDate(done.d))} à <b>${esc(done.t)}</b><br>Au nom de ${esc(done.name)}</p><div class="row" style="margin-bottom:10px"><button class="btn" onclick="addCal()">📅 Ajouter à mon calendrier</button></div><button class="btn" onclick="done=null;selSlot=null;render()">Nouvelle réservation</button></div>`;
   const free=freeSlots(),byDay={};free.forEach(s=>(byDay[s.d]??=[]).push(s));
   const today=new Date(),days=[];for(let i=0;i<21;i++){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+i);days.push(d)}
   if(!selDay||!byDay[selDay])selDay=Object.keys(byDay).sort()[0]||null;
@@ -121,8 +121,11 @@ function clientView(){
 }
 function calDates(x){const st=new Date(x.d+"T"+x.t),en=new Date(st.getTime()+(x.m||30)*6e4);const f=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z";return[f(st),f(en)]}
 function gcalUrl(x){const[a,b]=calDates(x);return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Coupe de cheveux")+"&dates="+a+"/"+b}
-function dlIcs(){const[a,b]=calDates(done);
+function addCal(){const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(ios)dlIcs(true);else window.open(gcalUrl(done),"_blank","noopener")}
+function dlIcs(ios){const[a,b]=calDates(done);
   const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Barber//FR","BEGIN:VEVENT","UID:"+a+"-"+Math.random().toString(36).slice(2)+"@barber","DTSTAMP:"+a,"DTSTART:"+a,"DTEND:"+b,"SUMMARY:Coupe de cheveux","BEGIN:VALARM","TRIGGER:-PT30M","ACTION:DISPLAY","DESCRIPTION:Coupe dans 30 minutes","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  if(ios){location.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);return}
   const u=URL.createObjectURL(new Blob([ics],{type:"text/calendar;charset=utf-8"})),l=document.createElement("a");l.href=u;l.download="coupe.ics";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 async function book(){
   const first=$("#cf").value.trim(),name=$("#cn").value.trim(),phone=$("#cp").value.trim(),insta=$("#ci").value.trim(),err=$("#cerr");
