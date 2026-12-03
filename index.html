@@ -66,14 +66,8 @@ const longDate=s=>pd(s).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric"
 const sid=s=>s.d+"_"+s.t.replace(":","");
 const isPast=s=>new Date(s.d+"T"+s.t)<new Date();
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAecJdU_XCmSvYnHctscJUjrCCHuJfqyfg",
-  authDomain: "max-barber-a41dc.firebaseapp.com",
-  projectId: "max-barber-a41dc",
-  storageBucket: "max-barber-a41dc.firebasestorage.app",
-  messagingSenderId: "204503882686",
-  appId: "1:204503882686:web:3b76dcb0376e3eedcfb7ef",
-  measurementId: "G-EJHSLWLYB1"
+const FIREBASE_CONFIG={ // ← colle ici TA config Firebase (voir README)
+  apiKey:"AIzaSyAecJdU_XCmSvYnHctscJUjrCCHuJfqyfg",authDomain:"max-barber-a41dc.firebaseapp.com",projectId:"max-barber-a41dc",storageBucket:"max-barber-a41dc.firebasestorage.app",messagingSenderId:"204503882686",appId:"1:204503882686:web:3b76dcb0376e3eedcfb7ef"
 };
 
 const ADMIN_PIN="1234"; // ← change ton code barbier
